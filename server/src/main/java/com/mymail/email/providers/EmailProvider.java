@@ -1,11 +1,9 @@
 package com.mymail.email.providers;
 
 
-public interface EmailProvider {
+import com.mymail.email.model.EmailMessage;
 
-    void send(
-            String to,
-            String subject,
-            String html
-    );
+import java.util.List;
+
+public interface EmailProvider extends EmailSender, EmailReceiver {
 }
