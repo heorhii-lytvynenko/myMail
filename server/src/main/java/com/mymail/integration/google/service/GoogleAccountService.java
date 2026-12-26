@@ -1,12 +1,13 @@
 package com.mymail.integration.google.service;
 
+import com.google.auth.oauth2.AccessToken;
 import com.mymail.api.model.GoogleAuthorizationResponse;
 import com.mymail.api.model.GoogleAuthorizeRequest;
 import com.mymail.api.model.GoogleCompleteRequest;
 import com.mymail.api.model.GoogleConnectionResponse;
 import com.mymail.authentication.service.AuthenticationRateLimiter;
 import com.mymail.common.ApiException;
-import com.mymail.email.repository.GoogleEmailRepository;
+import com.mymail.email.repository.EmailRepository;
 import com.mymail.integration.google.entities.GoogleAccount;
 import com.mymail.integration.google.mappers.GoogleAccountMapper;
 import com.mymail.integration.google.repository.GoogleAccountRepository;
@@ -18,6 +19,7 @@ import java.net.URI;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.Date;
 import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -29,8 +31,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import static com.mymail.integration.google.GoogleOAuthConstants.ACCESS_TOKEN;
+import static com.mymail.integration.google.GoogleOAuthConstants.EXPIRES_IN;
 import static com.mymail.integration.google.GoogleOAuthConstants.REFRESH_TOKEN;
 import static com.mymail.integration.google.GoogleOAuthConstants.SCOPE;
+import static com.mymail.integration.google.GoogleOAuthConstants.TRANSACTION_LIFETIME_SECONDS;
 
 @Service
 @RequiredArgsConstructor
@@ -49,7 +53,7 @@ public class GoogleAccountService {
     private final UserRepository userRepository;
     private final GoogleSettings settings;
     private final AuthenticationRateLimiter limiter;
-    private final GoogleEmailRepository cachedEmails;
+    private final EmailRepository cachedEmails;
 
     @Transactional
     public GoogleAuthorizationResponse authorize(Authentication authentication, GoogleAuthorizeRequest request) {
@@ -61,7 +65,8 @@ public class GoogleAccountService {
         var transaction = transactions.create(user, request.getRedirectUri(), request.getCodeChallenge());
         String authorizationUrl = provider.createAuthorizationUrl(
                 transaction.getState(), request.getRedirectUri(), request.getCodeChallenge());
-        return mapper.toAuthorizationResponse(transaction.getState(), URI.create(authorizationUrl));
+        return new GoogleAuthorizationResponse(
+                URI.create(authorizationUrl), transaction.getState(), TRANSACTION_LIFETIME_SECONDS);
     }
 
     @Transactional
@@ -89,7 +94,8 @@ public class GoogleAccountService {
         User user = lockUser(authentication);
         GoogleAccount account = accounts.findByUserId(user.getId()).orElse(null);
         if (account == null) {
-            return mapper.disconnected();
+            return new GoogleConnectionResponse()
+                    .status(GoogleConnectionResponse.StatusEnum.DISCONNECTED).scopes(null);
         }
         checkConnectionHealth(account);
         return mapper.toResponse(account);
@@ -122,6 +128,12 @@ public class GoogleAccountService {
             throw new ApiException(HttpStatus.CONFLICT, "GOOGLE_RECONNECT_REQUIRED");
         }
         return account;
+    }
+
+    @Transactional
+    public GoogleAccount lockCachedAccount(Authentication authentication) {
+        lockUser(authentication);
+        return getCachedAccountByAuthentication(authentication);
     }
 
     @Transactional(noRollbackFor = ApiException.class)
@@ -231,7 +243,7 @@ public class GoogleAccountService {
         account.setUser(user);
         account.setGoogleUserId(email);
         account.setEmail(email);
-        mapper.updateToken(token, account);
+        account.setAccessToken(accessToken(token));
         account.setRefreshToken(refreshToken);
         account.setGrantedScope(GoogleSettings.SCOPE);
         account.setReconnectRequired(false);
@@ -273,7 +285,7 @@ public class GoogleAccountService {
             markPermissionLost(account);
             return false;
         }
-        mapper.updateToken(token, account);
+        account.setAccessToken(accessToken(token));
         String rotated = refreshToken(token);
         if (rotated != null) {
             account.setRefreshToken(rotated);
@@ -304,6 +316,12 @@ public class GoogleAccountService {
     private static String revocationToken(GoogleAccount account) {
         return account.getRefreshToken() == null
                 ? account.getAccessToken().getTokenValue() : account.getRefreshToken();
+    }
+
+    private static AccessToken accessToken(Map<?, ?> token) {
+        long lifetimeSeconds = ((Number) token.get(EXPIRES_IN)).longValue();
+        return new AccessToken((String) token.get(ACCESS_TOKEN),
+                Date.from(Instant.now().plusSeconds(lifetimeSeconds)));
     }
 
     private static String refreshToken(Map<?, ?> token) {

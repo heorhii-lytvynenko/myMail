@@ -34,6 +34,8 @@ paths:
 #
   /integrations/google/emails:
     $ref: './integrations/google/email/paths.yaml#/email'
+  /integrations/google/emails/sync:
+    $ref: './integrations/google/email/paths.yaml#/sync'
 
 #  /api/email:
 #    $ref: './email/paths.yaml#/email'
@@ -47,8 +49,6 @@ components:
       $ref: './components/schemas.yaml#/BaseListItemResponse'
     EmailResponse:
       $ref: './components/schemas.yaml#/EmailResponse'
-    PageResponse:
-      $ref: './components/schemas.yaml#/PageResponse'
   securitySchemes:
     bearerAuth:
       type: http

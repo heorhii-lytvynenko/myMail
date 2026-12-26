@@ -45,7 +45,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 @Testcontainers
 @SpringBootTest(classes = {MailApplication.class, SecurityContractIntegrationTest.Keys.class}, properties = {
         "auth0.domain=tenant.invalid", "auth0.audience=mymail-test", "auth0.client-id=test", "auth0.client-secret=test",
-        "resend.api-key=test", "google.oauth.enabled=true", "google.oauth.client-id=test-client",
+        "google.oauth.enabled=true", "google.oauth.client-id=test-client",
         "google.oauth.token-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
         "logging.level.root=ERROR", "spring.main.banner-mode=off"})
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE, printOnlyOnFailure = false)
@@ -80,7 +80,7 @@ class SecurityContractIntegrationTest {
     String bob;
 
     @BeforeEach void setup() throws Exception {
-        jdbc.execute("truncate table emails, google_emails, google_oauth_states, google_accounts, users, revoked_access_tokens, authentication_rate_limits cascade");
+        jdbc.execute("truncate table emails, google_oauth_states, google_accounts, users, revoked_access_tokens, authentication_rate_limits cascade");
         reset(google, auth0);
         alice = token("alice", "alice@example.com", Instant.now().plusSeconds(3600), "https://tenant.invalid/", "mymail-test", KEY);
         bob = token("bob", "bob@example.com", Instant.now().plusSeconds(3600), "https://tenant.invalid/", "mymail-test", KEY);
@@ -380,31 +380,24 @@ class SecurityContractIntegrationTest {
         new TokenRevocations(jdbc).cleanup();
         assertEquals(0, jdbc.queryForObject("select count(*) from google_oauth_states", Integer.class));
         assertEquals(0, jdbc.queryForObject("select count(*) from revoked_access_tokens", Integer.class));
-        assertEquals(8, jdbc.queryForObject("select count(*) from databasechangelog", Integer.class));
+        assertEquals(10, jdbc.queryForObject("select count(*) from databasechangelog", Integer.class));
     }
 
-    @Test void missingRoutesAndUnimplementedGoogleEmailApiReturnNotFoundDto() throws Exception {
-        for (String path : List.of("/api/unknown", "/integrations/google/emails")) {
-            var result = perform(get(path), alice);
-            status(404, result);
-            assertEquals("NOT_FOUND", json.readTree(result.getResponse().getContentAsByteArray()).get("error").asText());
-        }
+    @Test void missingRouteReturnsNotFoundDto() throws Exception {
+        var result = perform(get("/api/unknown"), alice);
+        status(404, result);
+        assertEquals("NOT_FOUND", json.readTree(result.getResponse().getContentAsByteArray()).get("error").asText());
         verifyNoInteractions(google);
     }
 
-    @Test void disconnectRemovesCachedActiveAndSoftDeletedMessageRows() throws Exception {
+    @Test void disconnectRemovesCachedEmails() throws Exception {
         connect();
         UUID accountId = jdbc.queryForObject("select id from google_accounts", UUID.class);
-        for (boolean deleted : List.of(false, true)) {
-            UUID id = UUID.randomUUID();
-            jdbc.update("insert into emails(id, thread_id, created_at, created_by, version) values (?, ?, current_timestamp, 'test', 0)",
-                    id, "cached-thread");
-            jdbc.update("insert into google_emails(id, google_message_id, google_thread_id, google_account_id) values (?, ?, ?, ?)",
-                    id, "cached-message-" + deleted, "cached-thread", accountId);
-            if (deleted) jdbc.update("update emails set deleted_at = current_timestamp, deleted_by = 'test' where id = ?", id);
-        }
+        jdbc.update("""
+                insert into emails(id, google_account_id, google_message_id, thread_id, received_at, created_at, created_by, version)
+                values (?, ?, 'message', 'thread', current_timestamp, current_timestamp, 'test', 0)
+                """, UUID.randomUUID(), accountId);
         status(204, perform(delete("/integrations/google"), alice));
-        assertEquals(0, jdbc.queryForObject("select count(*) from google_emails", Integer.class));
         assertEquals(0, jdbc.queryForObject("select count(*) from emails", Integer.class));
         status(204, perform(delete("/integrations/google"), alice));
     }

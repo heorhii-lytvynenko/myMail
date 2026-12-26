@@ -45,10 +45,6 @@ dependencies {
     implementation(libs.google.oauth.client)
     implementation(libs.google.gmail)
 
-    // Email
-    implementation(libs.resend)
-    implementation(libs.jakarta.mail)
-
     // Database
     runtimeOnly(libs.postgresql)
 

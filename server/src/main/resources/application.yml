@@ -49,6 +49,3 @@ logging:
     org.springframework.web.client: INFO
     org.hibernate.orm.jdbc.bind: OFF
     org.hibernate.engine.jdbc.spi.SqlExceptionHelper: OFF
-
-resend:
-  api-key: ${RESEND_API_KEY}

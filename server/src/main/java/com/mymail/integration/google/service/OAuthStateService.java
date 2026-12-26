@@ -1,7 +1,6 @@
 package com.mymail.integration.google.service;
 
 import com.mymail.common.ApiException;
-import com.mymail.integration.google.mappers.OAuthStateMapper;
 import com.mymail.integration.google.repository.GoogleOAuthStateRepository;
 import com.mymail.user.entities.GoogleOAuthState;
 import com.mymail.user.entities.User;
@@ -29,12 +28,16 @@ public class OAuthStateService {
     private static final int SUCCESSFUL_CLAIM_COUNT = 1;
 
     private final GoogleOAuthStateRepository repository;
-    private final OAuthStateMapper mapper;
     private final SecureRandom random = new SecureRandom();
 
     public GoogleOAuthState create(User user, String redirect, String challenge) {
-        GoogleOAuthState state = mapper.toEntity(generateState(), user, redirect, challenge,
-                Instant.now().plusSeconds(TRANSACTION_LIFETIME_SECONDS));
+        GoogleOAuthState state = new GoogleOAuthState();
+        state.setState(generateState());
+        state.setUser(user);
+        state.setRedirectUri(redirect);
+        state.setCodeChallenge(challenge);
+        state.setCodeChallengeMethod(PKCE_METHOD);
+        state.setExpiresAt(Instant.now().plusSeconds(TRANSACTION_LIFETIME_SECONDS));
         return repository.saveAndFlush(state);
     }
 

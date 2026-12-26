@@ -1,10 +1,8 @@
 package com.mymail.authentication.service;
 
-import com.mymail.authentication.mappers.AuthenticationMapper;
 import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mapstruct.factory.Mappers;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mockito;
 import org.springframework.http.HttpMethod;
@@ -34,7 +32,7 @@ class Auth0ClientTest {
         Mockito.when(decoder.decode(ArgumentMatchers.anyString())).thenReturn(
                 Jwt.withTokenValue("test").header("alg", "RS256")
                         .subject("auth0|123").expiresAt(Instant.now().plusSeconds(3600)).build());
-        client = new Auth0Client(builder.baseUrl("https://tenant.auth0.com").build(), "client-id", "secret", "api", "database", decoder, Mappers.getMapper(AuthenticationMapper.class));
+        client = new Auth0Client(builder.baseUrl("https://tenant.auth0.com").build(), "client-id", "secret", "api", "database", decoder);
     }
 
     @Test
