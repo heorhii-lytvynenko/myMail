@@ -2,13 +2,38 @@ GetGoogleEmailsResponse:
   type: object
   required:
     - content
-    - page
+    - nextCursor
   properties:
     content:
       type: array
       items:
         $ref: '../../../components/schemas.yaml#/EmailResponse'
-    page:
-      $ref: '../../../components/schemas.yaml#/PageResponse'
+    nextCursor:
+      type: string
+      nullable: true
+      description: Id of the last returned email. Send it as `after` to get the next emails. Null when no more emails are saved.
 
+GoogleEmailSyncDirection:
+  type: string
+  enum: [NEWEST, OLDER]
+  default: NEWEST
 
+SyncGoogleEmailsResponse:
+  type: object
+  required:
+    - savedCount
+    - hasNewer
+    - hasOlder
+  properties:
+    savedCount:
+      type: integer
+      format: int32
+      minimum: 0
+      description: Number of emails added to the cache by this call.
+      example: 20
+    hasNewer:
+      type: boolean
+      description: True when NEWEST stopped at its limit and should be called again. Always false for OLDER.
+    hasOlder:
+      type: boolean
+      description: True when the inbox has emails older than the cached ones, so OLDER would save more.

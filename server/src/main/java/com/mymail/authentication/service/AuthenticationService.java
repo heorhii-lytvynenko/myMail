@@ -4,7 +4,6 @@ import com.mymail.api.model.LoginRequest;
 import com.mymail.api.model.LoginResponse;
 import com.mymail.api.model.SignInRequest;
 import com.mymail.api.model.SignInResponse;
-import com.mymail.authentication.mappers.AuthenticationMapper;
 import com.mymail.common.ApiException;
 import com.mymail.user.service.UserService;
 import lombok.RequiredArgsConstructor;
@@ -16,7 +15,6 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class AuthenticationService {
     private final Auth0Client auth0Client;
-    private final AuthenticationMapper mapper;
     private final UserService userService;
     private final AuthenticationRateLimiter limiter;
     private final TokenRevocations revocations;
@@ -37,6 +35,7 @@ public class AuthenticationService {
         String idpId = auth0Client.register(email, request.getPassword());
         userService.saveRegisteredUser(idpId, email);
         LoginResponse token = auth0Client.login(email, request.getPassword());
-        return mapper.toSignInResponse(idpId, token);
+        return new SignInResponse(idpId, token.getAccessToken(), token.getTokenType())
+                .expiresIn(token.getExpiresIn());
     }
 }

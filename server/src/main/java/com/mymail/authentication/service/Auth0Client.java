@@ -1,7 +1,6 @@
 package com.mymail.authentication.service;
 
 import com.mymail.api.model.LoginResponse;
-import com.mymail.authentication.mappers.AuthenticationMapper;
 import com.mymail.common.ApiException;
 import java.net.http.HttpClient;
 import java.time.Duration;
@@ -22,7 +21,6 @@ import org.springframework.web.client.RestClientResponseException;
 @Component
 public class Auth0Client {
     private final RestClient client;
-    private final AuthenticationMapper mapper;
     private final JwtDecoder decoder;
     private final String clientId;
     private final String clientSecret;
@@ -35,12 +33,11 @@ public class Auth0Client {
                        @Value("${auth0.client-id}") String clientId,
                        @Value("${auth0.client-secret}") String clientSecret,
                        @Value("${auth0.audience}") String audience,
-                       @Value("${auth0.connection}") String connection, JwtDecoder decoder, AuthenticationMapper mapper) {
-        this(secureClient(builder, domain), clientId, clientSecret, audience, connection, decoder, mapper);
+                       @Value("${auth0.connection}") String connection, JwtDecoder decoder) {
+        this(secureClient(builder, domain), clientId, clientSecret, audience, connection, decoder);
     }
 
-    Auth0Client(RestClient client, String clientId, String clientSecret, String audience, String connection, JwtDecoder decoder, AuthenticationMapper mapper) {
-        this.mapper = mapper;
+    Auth0Client(RestClient client, String clientId, String clientSecret, String audience, String connection, JwtDecoder decoder) {
         this.decoder = decoder;
         this.client = client;
         this.clientId = clientId;
@@ -80,7 +77,7 @@ public class Auth0Client {
                 remaining = Math.min(remaining, providerRemaining);
             }
             if (remaining <= 0) throw new IllegalArgumentException();
-            return mapper.toLoginResponse(token, remaining);
+            return new LoginResponse(token, "Bearer").expiresIn(remaining);
         } catch (RuntimeException ex) {
             throw new ApiException(HttpStatus.BAD_GATEWAY, "INVALID_IDENTITY_RESPONSE");
         }

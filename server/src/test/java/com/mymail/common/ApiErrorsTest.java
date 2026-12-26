@@ -1,13 +1,11 @@
 package com.mymail.common;
 
 import com.mymail.api.model.SignInRequest;
-import com.mymail.common.mappers.ApiErrorMapper;
 import jakarta.validation.Valid;
 import java.time.OffsetDateTime;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mapstruct.factory.Mappers;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.TransientDataAccessResourceException;
 import org.springframework.http.HttpStatus;
@@ -25,7 +23,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 class ApiErrorsTest {
     private final JsonMapper json = new JsonMapper();
-    private final ApiErrorResponses errors = new ApiErrorResponses(json, Mappers.getMapper(ApiErrorMapper.class));
+    private final ApiErrorResponses errors = new ApiErrorResponses(json);
     private MockMvc mvc;
 
     @BeforeEach

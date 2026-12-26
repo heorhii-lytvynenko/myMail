@@ -23,7 +23,6 @@ The project follows a modular monolith architecture so that domain boundaries re
 - Auth0-based authentication and authorization
 - Google OAuth connection flow
 - Gmail message retrieval and synchronization
-- Transactional email delivery through Resend
 - PostgreSQL persistence with JPA
 - OpenAPI-first API contract and generated interfaces
 - Domain-oriented modular architecture
@@ -36,7 +35,7 @@ The project follows a modular monolith architecture so that domain boundaries re
 | Language | Java 21 |
 | Framework | Spring Boot 4.1 |
 | Security | Spring Security, OAuth 2.0 Resource Server, Auth0 |
-| Email | Gmail API, Resend, Jakarta Mail |
+| Email | Gmail API |
 | Data | Spring Data JPA, PostgreSQL 17 |
 | API | OpenAPI Generator, Springdoc |
 | Mapping | MapStruct |
@@ -64,7 +63,6 @@ The backend is organized by business domain, including authentication, users, em
 - Docker and Docker Compose (also required for PostgreSQL integration tests)
 - Auth0 application and API
 - Google Cloud OAuth credentials with Gmail API access
-- Resend API key
 
 ### 1. Clone the repository
 
@@ -90,7 +88,6 @@ cp .env.example .env
 | `DB_PASSWORD` | Application database password |
 | `AUTH0_DOMAIN` | Auth0 tenant domain |
 | `AUTH0_API_IDENTIFIER` | Auth0 API audience |
-| `RESEND_API_KEY` | Resend API key |
 | `GOOGLE_CLIENT_ID` | Google OAuth client ID |
 | `GOOGLE_CLIENT_SECRET` | Google OAuth client secret |
 | `GOOGLE_INTEGRATION_ENABLED` | Defaults false; enable after verification |

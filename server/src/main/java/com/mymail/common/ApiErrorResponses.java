@@ -1,10 +1,11 @@
 package com.mymail.common;
 
 import com.mymail.api.model.ErrorDto;
-import com.mymail.common.mappers.ApiErrorMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
@@ -18,7 +19,6 @@ import tools.jackson.databind.json.JsonMapper;
 @RequiredArgsConstructor
 public class ApiErrorResponses {
     private final JsonMapper json;
-    private final ApiErrorMapper mapper;
 
     public ResponseEntity<ErrorDto> response(HttpServletRequest request, int status, String error) {
         return ResponseEntity.status(status).headers(headers(status)).body(body(request, status, error));
@@ -37,7 +37,8 @@ public class ApiErrorResponses {
 
     private ErrorDto body(HttpServletRequest request, int status, String error) {
         // getRequestURI excludes query parameters, which can contain OAuth codes/state.
-        return mapper.toResponse(request.getRequestURI(), status, error);
+        return new ErrorDto(error, status, OffsetDateTime.now(ZoneOffset.UTC), request.getRequestURI())
+                .message("Request could not be completed.");
     }
 
     private static HttpHeaders headers(int status) {

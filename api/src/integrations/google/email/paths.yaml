@@ -2,24 +2,19 @@ email:
   get:
     tags: [Google Emails]
     summary: Get Google emails
-    description: Retrieves cached emails for the authenticated user's connected Google account. Checks local ownership and connection state without calling Google. Does not synchronize Gmail. Invalid, duplicate, or out-of-range page/size values return 400.
+    description: Retrieves cached emails for the authenticated user's connected Google account. Checks local ownership and connection state without calling Google. Does not synchronize Gmail. The newest email comes first. An unknown `after` returns 400 INVALID_EMAIL_CURSOR.
     operationId: getGmailEmails
     security:
       - bearerAuth: []
-    x-spring-paginated: true
     parameters:
-      - $ref: '../../../components/parameters.yaml#/Page'
-      - $ref: '../../../components/parameters.yaml#/Size'
-      - name: sort
+      - name: after
         in: query
         required: false
-        description: "Sorting in Spring Pageable format. Allowed fields: id, threadId, from, to, subject, snippet, receivedAt. Defaults to receivedAt descending; id is appended for stable ordering."
+        description: Id of the last email the client already has. Omit it to get the newest emails.
         schema:
-          type: array
-          items:
-            type: string
-        style: form
-        explode: true
+          type: string
+          format: uuid
+      - $ref: '../../../components/parameters.yaml#/Size'
     responses:
       '200':
         description: Emails retrieved successfully
@@ -55,3 +50,56 @@ email:
       '503':
         $ref: '../../../components/errors.yaml#/ServiceFailure'
 
+sync:
+  post:
+    tags: [Google Emails]
+    summary: Synchronize Google emails
+    description: >-
+      Copies inbox emails from Gmail into the cache that GET /integrations/google/emails reads.
+      Emails that are already cached are skipped, so repeating a call is safe.
+    operationId: syncGmailEmails
+    security:
+      - bearerAuth: []
+    parameters:
+      - name: direction
+        in: query
+        required: false
+        description: >-
+          NEWEST saves the emails that arrived since the last sync, at most 100 per call. When nothing is cached
+          yet, it saves only the newest 20. OLDER saves the next 20 emails that are older than the cached ones.
+        schema:
+          $ref: './schemas.yaml#/GoogleEmailSyncDirection'
+    responses:
+      '200':
+        description: Synchronization finished
+        headers:
+          Cache-Control:
+            schema:
+              type: string
+              enum: [ no-store ]
+        content:
+          application/json:
+            schema:
+              $ref: './schemas.yaml#/SyncGoogleEmailsResponse'
+      '400':
+        $ref: '../../../components/errors.yaml#/BadRequest'
+      '401':
+        $ref: '../../../components/errors.yaml#/Unauthorized'
+      '403':
+        $ref: '../../../components/errors.yaml#/Forbidden'
+      '404':
+        description: No Google account is connected for the authenticated user (GOOGLE_DISCONNECTED).
+        content:
+          application/json:
+            schema:
+              $ref: '../../../components/schemas.yaml#/ErrorDto'
+      '409':
+        $ref: '../../../components/errors.yaml#/Conflict'
+      '429':
+        $ref: '../../../components/errors.yaml#/TooManyRequests'
+      '500':
+        $ref: '../../../components/errors.yaml#/InternalServerError'
+      '502':
+        $ref: '../../../components/errors.yaml#/ServiceFailure'
+      '503':
+        $ref: '../../../components/errors.yaml#/ServiceFailure'

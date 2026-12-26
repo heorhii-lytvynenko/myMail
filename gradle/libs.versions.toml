@@ -19,13 +19,11 @@ auth0SpringbootApi = "1.0.0-beta.0"
 
 postgresql = "42.7.8"
 
-resend = "4.22.0"
 
 googleApiClient = "2.8.1"
 googleOauthClient = "1.39.0"
 googleGmail = "v1-rev20250630-2.0.0"
 
-jakartaMail = "2.0.1"
 
 
 [libraries]
@@ -64,8 +62,6 @@ auth0-springboot-api = { module = "com.auth0:auth0-springboot-api", version.ref 
 postgresql = { module = "org.postgresql:postgresql", version.ref = "postgresql" }
 
 # Email
-resend = { module = "com.resend:resend-java", version.ref = "resend" }
-jakarta-mail = { module = "com.sun.mail:jakarta.mail", version.ref = "jakartaMail" }
 
 # Google
 google-api-client = { module = "com.google.api-client:google-api-client", version.ref = "googleApiClient" }
